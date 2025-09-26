@@ -309,10 +309,106 @@ async def submit_feedback(feedback_data: Feedback, current_user: Optional[User] 
     await db.feedback.insert_one(feedback_dict)
     return {"message": "Feedback submitted successfully"}
 
-# Basic API routes
-@api_router.get("/")
-async def root():
-    return {"message": "Dharti Saathi - Farming Advisory Platform API"}
+# Real-time data endpoints
+@api_router.get("/realtime/stats")
+async def get_realtime_stats():
+    """Get real-time platform statistics"""
+    try:
+        user_count = await db.users.count_documents({})
+        feedback_count = await db.feedback.count_documents({})
+        contact_count = await db.contacts.count_documents({})
+        
+        # Mock some additional real-time stats
+        import random
+        from datetime import datetime, timezone
+        
+        stats = {
+            "total_farmers": user_count,
+            "total_feedback": feedback_count,
+            "total_contacts": contact_count,
+            "active_users": random.randint(50, 200),
+            "crops_analyzed": random.randint(1000, 5000),
+            "weather_alerts": random.randint(10, 50),
+            "last_updated": datetime.now(timezone.utc).isoformat()
+        }
+        
+        return stats
+    except Exception as e:
+        logger.error(f"Error getting stats: {str(e)}")
+        return {"error": "Failed to fetch statistics"}
+
+@api_router.get("/realtime/weather")
+async def get_weather_data():
+    """Get real-time weather data (mock implementation)"""
+    import random
+    from datetime import datetime, timezone
+    
+    # Mock weather data for different farming regions
+    weather_locations = [
+        {"city": "Delhi", "temp": random.randint(25, 35), "humidity": random.randint(60, 80)},
+        {"city": "Mumbai", "temp": random.randint(28, 32), "humidity": random.randint(75, 90)},
+        {"city": "Bangalore", "temp": random.randint(22, 28), "humidity": random.randint(65, 75)},
+        {"city": "Chennai", "temp": random.randint(30, 35), "humidity": random.randint(70, 85)},
+        {"city": "Hyderabad", "temp": random.randint(26, 32), "humidity": random.randint(55, 75)}
+    ]
+    
+    weather_data = {
+        "locations": weather_locations,
+        "alerts": [
+            "Heavy rainfall expected in Maharashtra - Protect crops",
+            "High temperature alert for Rajasthan - Increase irrigation",
+            "Perfect weather for sowing in Punjab"
+        ],
+        "last_updated": datetime.now(timezone.utc).isoformat()
+    }
+    
+    return weather_data
+
+@api_router.get("/realtime/market")
+async def get_market_prices():
+    """Get real-time market price data (mock implementation)"""
+    import random
+    from datetime import datetime, timezone
+    
+    crops = [
+        {"name": "Wheat", "price": random.randint(2000, 2500), "change": random.randint(-50, 100)},
+        {"name": "Rice", "price": random.randint(1800, 2200), "change": random.randint(-30, 80)},
+        {"name": "Cotton", "price": random.randint(5000, 6000), "change": random.randint(-100, 200)},
+        {"name": "Sugarcane", "price": random.randint(300, 400), "change": random.randint(-20, 40)},
+        {"name": "Onion", "price": random.randint(2000, 4000), "change": random.randint(-200, 300)},
+        {"name": "Potato", "price": random.randint(800, 1200), "change": random.randint(-50, 100)}
+    ]
+    
+    market_data = {
+        "crops": crops,
+        "trend": "Mixed trends across different crops",
+        "last_updated": datetime.now(timezone.utc).isoformat()
+    }
+    
+    return market_data
+
+@api_router.get("/realtime/farming-tips")
+async def get_farming_tips():
+    """Get real-time farming tips and alerts"""
+    import random
+    from datetime import datetime, timezone
+    
+    tips = [
+        "🌱 Best time for sowing winter crops is approaching",
+        "💧 Monitor soil moisture levels regularly during monsoon",
+        "🔍 Check for pest infestations in standing crops",
+        "📊 Market prices for wheat showing upward trend",
+        "🌡️ Temperature variations affect crop growth - plan accordingly",
+        "🚜 Prepare equipment for harvesting season",
+        "🌧️ Ensure proper drainage in fields to prevent waterlogging"
+    ]
+    
+    selected_tips = random.sample(tips, 3)
+    
+    return {
+        "tips": selected_tips,
+        "last_updated": datetime.now(timezone.utc).isoformat()
+    }
 
 # Include the router in the main app
 app.include_router(api_router)
