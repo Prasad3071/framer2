@@ -355,7 +355,16 @@ const Navbar = ({ onShowAuth, onShowDashboard }) => {
     { code: 'en', name: 'English' },
     { code: 'hi', name: 'हिंदी' },
     { code: 'te', name: 'తెలుగు' },
-    { code: 'ta', name: 'தமிழ்' }
+    { code: 'ta', name: 'தமிழ்' },
+    { code: 'mr', name: 'मराठी' },
+    { code: 'bn', name: 'বাংলা' },
+    { code: 'gu', name: 'ગુજરાતી' },
+    { code: 'pa', name: 'ਪੰਜਾਬੀ' },
+    { code: 'kn', name: 'ಕನ್ನಡ' },
+    { code: 'ml', name: 'മലയാളം' },
+    { code: 'or', name: 'ଓଡ଼ିଆ' },
+    { code: 'as', name: 'অসমীয়া' },
+    { code: 'ur', name: 'اردو' }
   ];
 
   return (
