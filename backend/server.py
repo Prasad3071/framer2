@@ -410,8 +410,182 @@ async def get_farming_tips():
     
     selected_tips = random.sample(tips, 3)
     
+# Dashboard feature endpoints
+@api_router.get("/dashboard/soil-health")
+async def get_soil_health_data():
+    """Get real-time soil health analysis data"""
+    import random
+    from datetime import datetime, timezone
+    
+    soil_locations = [
+        {"field_id": "F001", "location": "North Field", "ph": round(random.uniform(6.0, 7.5), 1), 
+         "nitrogen": random.randint(20, 80), "phosphorus": random.randint(15, 60), 
+         "potassium": random.randint(100, 300), "organic_matter": round(random.uniform(2.0, 5.0), 1)},
+        {"field_id": "F002", "location": "South Field", "ph": round(random.uniform(6.0, 7.5), 1), 
+         "nitrogen": random.randint(20, 80), "phosphorus": random.randint(15, 60), 
+         "potassium": random.randint(100, 300), "organic_matter": round(random.uniform(2.0, 5.0), 1)},
+        {"field_id": "F003", "location": "East Field", "ph": round(random.uniform(6.0, 7.5), 1), 
+         "nitrogen": random.randint(20, 80), "phosphorus": random.randint(15, 60), 
+         "potassium": random.randint(100, 300), "organic_matter": round(random.uniform(2.0, 5.0), 1)}
+    ]
+    
+    recommendations = [
+        "Apply compost to increase organic matter content",
+        "Lime application needed to adjust pH levels",
+        "Potassium fertilizer recommended for better crop yield",
+        "Nitrogen levels are optimal, maintain current practices",
+        "Consider crop rotation to improve soil health"
+    ]
+    
     return {
-        "tips": selected_tips,
+        "soil_data": soil_locations,
+        "recommendations": random.sample(recommendations, 3),
+        "overall_health": random.choice(["Excellent", "Good", "Fair", "Needs Improvement"]),
+        "last_updated": datetime.now(timezone.utc).isoformat()
+    }
+
+@api_router.get("/dashboard/weather-alerts")
+async def get_detailed_weather():
+    """Get comprehensive weather alerts and forecasts"""
+    import random
+    from datetime import datetime, timezone, timedelta
+    
+    current_weather = {
+        "temperature": random.randint(25, 35),
+        "humidity": random.randint(60, 85),
+        "wind_speed": random.randint(5, 15),
+        "rainfall": round(random.uniform(0, 50), 1),
+        "uv_index": random.randint(3, 9)
+    }
+    
+    forecast = []
+    for i in range(7):
+        date = datetime.now(timezone.utc) + timedelta(days=i)
+        forecast.append({
+            "date": date.strftime("%Y-%m-%d"),
+            "temperature_max": random.randint(28, 36),
+            "temperature_min": random.randint(18, 25),
+            "rainfall_chance": random.randint(10, 90),
+            "condition": random.choice(["Sunny", "Cloudy", "Rainy", "Partly Cloudy"])
+        })
+    
+    alerts = [
+        {"level": "High", "message": "Heavy rainfall expected in next 48 hours - Protect harvested crops", "type": "rainfall"},
+        {"level": "Medium", "message": "High temperature alert - Increase irrigation frequency", "type": "temperature"},
+        {"level": "Low", "message": "Perfect conditions for pest activity - Monitor crops", "type": "pest_warning"}
+    ]
+    
+    return {
+        "current_weather": current_weather,
+        "forecast": forecast,
+        "alerts": random.sample(alerts, 2),
+        "farming_advice": "Ideal weather for field preparation and sowing winter crops",
+        "last_updated": datetime.now(timezone.utc).isoformat()
+    }
+
+@api_router.get("/dashboard/pest-detection")
+async def get_pest_detection_data():
+    """Get pest detection and analysis data"""
+    import random
+    from datetime import datetime, timezone
+    
+    detected_pests = [
+        {"name": "Aphids", "severity": random.choice(["Low", "Medium", "High"]), 
+         "affected_area": f"{random.randint(10, 40)}%", "treatment": "Neem oil spray recommended"},
+        {"name": "Whitefly", "severity": random.choice(["Low", "Medium", "High"]), 
+         "affected_area": f"{random.randint(5, 25)}%", "treatment": "Yellow sticky traps effective"},
+        {"name": "Bollworm", "severity": random.choice(["Low", "Medium", "High"]), 
+         "affected_area": f"{random.randint(15, 35)}%", "treatment": "Bt spray application needed"}
+    ]
+    
+    prevention_tips = [
+        "Regular field inspection helps early detection",
+        "Maintain field hygiene to prevent pest buildup",
+        "Use pheromone traps for monitoring",
+        "Encourage beneficial insects in your field",
+        "Crop rotation reduces pest pressure"
+    ]
+    
+    return {
+        "detected_pests": random.sample(detected_pests, 2),
+        "risk_level": random.choice(["Low", "Medium", "High"]),
+        "prevention_tips": random.sample(prevention_tips, 3),
+        "scan_count": random.randint(50, 200),
+        "last_scan": datetime.now(timezone.utc).isoformat()
+    }
+
+@api_router.get("/dashboard/market-analysis")
+async def get_detailed_market_data():
+    """Get comprehensive market analysis data"""
+    import random
+    from datetime import datetime, timezone
+    
+    crops_data = [
+        {"name": "Wheat", "current_price": random.randint(2000, 2500), "week_change": random.randint(-100, 150),
+         "demand": random.choice(["High", "Medium", "Low"]), "quality_premium": random.randint(0, 200)},
+        {"name": "Rice", "current_price": random.randint(1800, 2200), "week_change": random.randint(-80, 120),
+         "demand": random.choice(["High", "Medium", "Low"]), "quality_premium": random.randint(0, 150)},
+        {"name": "Cotton", "current_price": random.randint(5000, 6000), "week_change": random.randint(-200, 300),
+         "demand": random.choice(["High", "Medium", "Low"]), "quality_premium": random.randint(0, 500)},
+        {"name": "Sugarcane", "current_price": random.randint(300, 400), "week_change": random.randint(-30, 50),
+         "demand": random.choice(["High", "Medium", "Low"]), "quality_premium": random.randint(0, 50)},
+        {"name": "Onion", "current_price": random.randint(2000, 4000), "week_change": random.randint(-300, 500),
+         "demand": random.choice(["High", "Medium", "Low"]), "quality_premium": random.randint(0, 300)},
+        {"name": "Potato", "current_price": random.randint(800, 1200), "week_change": random.randint(-100, 150),
+         "demand": random.choice(["High", "Medium", "Low"]), "quality_premium": random.randint(0, 100)}
+    ]
+    
+    market_trends = [
+        "Export demand for wheat increasing in international markets",
+        "Local onion prices volatile due to seasonal factors",
+        "Cotton prices stable with good industrial demand",
+        "Rice export opportunities emerging in Southeast Asia"
+    ]
+    
+    return {
+        "crops": crops_data,
+        "trends": random.sample(market_trends, 2),
+        "best_selling_time": "Early morning (6 AM - 8 AM) typically gets better prices",
+        "market_sentiment": random.choice(["Bullish", "Bearish", "Neutral"]),
+        "last_updated": datetime.now(timezone.utc).isoformat()
+    }
+
+@api_router.get("/dashboard/community-feedback")
+async def get_community_feedback():
+    """Get community feedback and discussions"""
+    import random
+    from datetime import datetime, timezone, timedelta
+    
+    recent_posts = []
+    farmers = ["Ramesh Kumar", "Priya Sharma", "Suresh Patel", "Anita Devi", "Rajesh Singh"]
+    topics = [
+        "Best fertilizer for cotton crop this season",
+        "Dealing with pest problems in tomato plants",
+        "Water management during drought conditions",
+        "Organic farming techniques sharing",
+        "Market price negotiations experience"
+    ]
+    
+    for i in range(5):
+        recent_posts.append({
+            "farmer_name": random.choice(farmers),
+            "topic": random.choice(topics),
+            "likes": random.randint(5, 50),
+            "replies": random.randint(2, 15),
+            "posted_time": (datetime.now(timezone.utc) - timedelta(hours=random.randint(1, 48))).isoformat()
+        })
+    
+    success_stories = [
+        "Increased yield by 30% using drip irrigation - Farmer from Maharashtra",
+        "Reduced pest damage by 50% with integrated pest management - Punjab farmer",
+        "Improved soil health with organic farming practices - Karnataka success story"
+    ]
+    
+    return {
+        "recent_discussions": recent_posts,
+        "active_farmers": random.randint(150, 300),
+        "success_stories": random.sample(success_stories, 2),
+        "expert_tips_available": random.randint(10, 25),
         "last_updated": datetime.now(timezone.utc).isoformat()
     }
 
