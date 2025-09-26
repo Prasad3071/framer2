@@ -449,13 +449,91 @@ const Navbar = ({ onShowAuth, onShowDashboard }) => {
 const HomePage = ({ onShowAuth, onShowDashboard }) => {
   const { t } = useAppContext();
   const { user } = useAuth();
+  const [realtimeData, setRealtimeData] = useState({
+    stats: null,
+    weather: null,
+    market: null,
+    tips: null
+  });
+  const [loading, setLoading] = useState(true);
+
+  // Fetch real-time data
+  const fetchRealtimeData = async () => {
+    try {
+      const [statsRes, weatherRes, marketRes, tipsRes] = await Promise.all([
+        axios.get(`${API}/realtime/stats`),
+        axios.get(`${API}/realtime/weather`),
+        axios.get(`${API}/realtime/market`),
+        axios.get(`${API}/realtime/farming-tips`)
+      ]);
+
+      setRealtimeData({
+        stats: statsRes.data,
+        weather: weatherRes.data,
+        market: marketRes.data,
+        tips: tipsRes.data
+      });
+    } catch (error) {
+      console.error('Failed to fetch real-time data:', error);
+      toast.error('Failed to load real-time data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchRealtimeData();
+    
+    // Auto-refresh every 30 seconds for real-time updates
+    const interval = setInterval(fetchRealtimeData, 30000);
+    
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 dark:from-slate-900 dark:via-slate-800 dark:to-emerald-900">
       <Navbar onShowAuth={onShowAuth} onShowDashboard={onShowDashboard} />
       
+      {/* Real-time Stats Bar */}
+      <div className="pt-16 bg-emerald-600 dark:bg-emerald-700 text-white">
+        <div className="max-w-7xl mx-auto px-4 py-3">
+          <div className="flex items-center justify-between text-sm">
+            <div className="flex items-center space-x-6">
+              {loading ? (
+                <div className="flex items-center space-x-2">
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                  <span>Loading real-time data...</span>
+                </div>
+              ) : realtimeData.stats ? (
+                <>
+                  <div className="flex items-center space-x-1">
+                    <span>👥</span>
+                    <span>{realtimeData.stats.total_farmers} Farmers</span>
+                  </div>
+                  <div className="flex items-center space-x-1">
+                    <span>🟢</span>
+                    <span>{realtimeData.stats.active_users} Online</span>
+                  </div>
+                  <div className="flex items-center space-x-1">
+                    <span>📊</span>
+                    <span>{realtimeData.stats.crops_analyzed} Crops Analyzed</span>
+                  </div>
+                  <div className="flex items-center space-x-1">
+                    <span>⚠️</span>
+                    <span>{realtimeData.stats.weather_alerts} Weather Alerts</span>
+                  </div>
+                </>
+              ) : null}
+            </div>
+            <div className="text-xs opacity-75">
+              🔴 LIVE • Last updated: {realtimeData.stats ? new Date(realtimeData.stats.last_updated).toLocaleTimeString() : '--:--'}
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Hero Section */}
-      <section className="pt-32 pb-20 px-4">
+      <section className="py-20 px-4">
         <div className="max-w-7xl mx-auto">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <div className="text-left">
@@ -500,8 +578,111 @@ const HomePage = ({ onShowAuth, onShowDashboard }) => {
         </div>
       </section>
 
+      {/* Real-time Data Sections */}
+      <section className="py-12 px-4 bg-white dark:bg-slate-800">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 mb-12">
+            
+            {/* Weather Widget */}
+            <div className="bg-gradient-to-br from-blue-50 to-sky-100 dark:from-blue-900/20 dark:to-sky-900/20 rounded-xl p-6 border border-blue-200 dark:border-blue-700">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-xl font-semibold text-slate-900 dark:text-white flex items-center">
+                  <span className="mr-2">🌤️</span>
+                  Weather Update
+                </h3>
+                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+              </div>
+              
+              {loading ? (
+                <div className="text-center py-4">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+                </div>
+              ) : realtimeData.weather ? (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-2 text-sm">
+                    {realtimeData.weather.locations.slice(0, 4).map((location, idx) => (
+                      <div key={idx} className="flex justify-between">
+                        <span className="text-slate-600 dark:text-slate-300">{location.city}:</span>
+                        <span className="font-semibold text-slate-900 dark:text-white">{location.temp}°C</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-4 p-2 bg-yellow-100 dark:bg-yellow-900/20 rounded-lg">
+                    <p className="text-xs text-yellow-800 dark:text-yellow-200">
+                      ⚡ {realtimeData.weather.alerts[0]}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-slate-500 dark:text-slate-400">Weather data unavailable</p>
+              )}
+            </div>
+
+            {/* Market Prices Widget */}
+            <div className="bg-gradient-to-br from-green-50 to-emerald-100 dark:from-green-900/20 dark:to-emerald-900/20 rounded-xl p-6 border border-green-200 dark:border-green-700">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-xl font-semibold text-slate-900 dark:text-white flex items-center">
+                  <span className="mr-2">📈</span>
+                  Live Market
+                </h3>
+                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+              </div>
+              
+              {loading ? (
+                <div className="text-center py-4">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600 mx-auto"></div>
+                </div>
+              ) : realtimeData.market ? (
+                <div className="space-y-2">
+                  {realtimeData.market.crops.slice(0, 4).map((crop, idx) => (
+                    <div key={idx} className="flex justify-between items-center">
+                      <span className="text-slate-600 dark:text-slate-300 text-sm">{crop.name}:</span>
+                      <div className="flex items-center space-x-1">
+                        <span className="font-semibold text-slate-900 dark:text-white text-sm">₹{crop.price}</span>
+                        <span className={`text-xs ${crop.change >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                          {crop.change >= 0 ? '↗' : '↘'}{Math.abs(crop.change)}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-slate-500 dark:text-slate-400">Market data unavailable</p>
+              )}
+            </div>
+
+            {/* Farming Tips Widget */}
+            <div className="bg-gradient-to-br from-orange-50 to-amber-100 dark:from-orange-900/20 dark:to-amber-900/20 rounded-xl p-6 border border-orange-200 dark:border-orange-700">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-xl font-semibold text-slate-900 dark:text-white flex items-center">
+                  <span className="mr-2">💡</span>
+                  Daily Tips
+                </h3>
+                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+              </div>
+              
+              {loading ? (
+                <div className="text-center py-4">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-600 mx-auto"></div>
+                </div>
+              ) : realtimeData.tips ? (
+                <div className="space-y-3">
+                  {realtimeData.tips.tips.map((tip, idx) => (
+                    <div key={idx} className="text-sm text-slate-700 dark:text-slate-300 bg-white/50 dark:bg-slate-700/50 p-2 rounded-lg">
+                      {tip}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-slate-500 dark:text-slate-400">Tips unavailable</p>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Features Section */}
-      <section className="py-20 px-4 bg-white dark:bg-slate-800">
+      <section className="py-20 px-4 bg-slate-50 dark:bg-slate-800">
         <div className="max-w-7xl mx-auto">
           <h2 className="text-4xl font-bold text-center text-slate-900 dark:text-white mb-16">
             Smart Farming Features
@@ -540,7 +721,7 @@ const HomePage = ({ onShowAuth, onShowDashboard }) => {
                 image: "https://images.pexels.com/photos/265216/pexels-photo-265216.jpeg"
               }
             ].map((feature, idx) => (
-              <div key={idx} className="bg-slate-50 dark:bg-slate-700 rounded-xl p-6 hover:shadow-lg transition-all transform hover:scale-105">
+              <div key={idx} className="bg-white dark:bg-slate-700 rounded-xl p-6 hover:shadow-lg transition-all transform hover:scale-105">
                 <div className="w-full h-48 rounded-lg mb-4 overflow-hidden">
                   <img 
                     src={feature.image}
