@@ -859,16 +859,103 @@ const AuthModal = ({ isOpen, onClose, mode = 'login' }) => {
   );
 };
 
-// Dashboard Component (placeholder)
+// Dashboard Component with working features
 const Dashboard = ({ onClose }) => {
   const { t } = useAppContext();
+  const [activeFeature, setActiveFeature] = useState(null);
+  const [featureData, setFeatureData] = useState({});
+  const [loading, setLoading] = useState(false);
+
   const features = [
-    { name: t.features.soil, icon: '🌱', path: 'soil-health' },
-    { name: t.features.weather, icon: '🌤️', path: 'weather' },
-    { name: t.features.pest, icon: '🔍', path: 'pest-detection' },
-    { name: t.features.market, icon: '📈', path: 'market-prices' },
-    { name: t.features.feedback, icon: '👥', path: 'feedback' }
+    { name: t.features.soil, icon: '🌱', path: 'soil-health', key: 'soil' },
+    { name: t.features.weather, icon: '🌤️', path: 'weather-alerts', key: 'weather' },
+    { name: t.features.pest, icon: '🔍', path: 'pest-detection', key: 'pest' },
+    { name: t.features.market, icon: '📈', path: 'market-analysis', key: 'market' },
+    { name: t.features.feedback, icon: '👥', path: 'community-feedback', key: 'community' }
   ];
+
+  const fetchFeatureData = async (featurePath, featureKey) => {
+    setLoading(true);
+    try {
+      const response = await axios.get(`${API}/dashboard/${featurePath}`);
+      setFeatureData({ ...featureData, [featureKey]: response.data });
+      setActiveFeature(featureKey);
+    } catch (error) {
+      toast.error(`Failed to load ${featurePath} data`);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Auto-refresh feature data every 45 seconds
+  useEffect(() => {
+    if (activeFeature) {
+      const feature = features.find(f => f.key === activeFeature);
+      if (feature) {
+        const interval = setInterval(() => {
+          fetchFeatureData(feature.path, feature.key);
+        }, 45000);
+        return () => clearInterval(interval);
+      }
+    }
+  }, [activeFeature]);
+
+  const renderFeatureContent = () => {
+    if (loading) {
+      return (
+        <div className="flex items-center justify-center py-20">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600"></div>
+        </div>
+      );
+    }
+
+    switch (activeFeature) {
+      case 'soil':
+        return <SoilHealthComponent data={featureData.soil} />;
+      case 'weather':
+        return <WeatherAlertsComponent data={featureData.weather} />;
+      case 'pest':
+        return <PestDetectionComponent data={featureData.pest} />;
+      case 'market':
+        return <MarketAnalysisComponent data={featureData.market} />;
+      case 'community':
+        return <CommunityFeedbackComponent data={featureData.community} />;
+      default:
+        return null;
+    }
+  };
+
+  if (activeFeature) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 dark:from-slate-900 dark:via-slate-800 dark:to-emerald-900 pt-20">
+        <div className="max-w-7xl mx-auto px-4 py-8">
+          <div className="flex justify-between items-center mb-8">
+            <div className="flex items-center space-x-4">
+              <button
+                onClick={() => setActiveFeature(null)}
+                className="px-4 py-2 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors"
+                data-testid="feature-back-btn"
+              >
+                ← Back to Dashboard
+              </button>
+              <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
+                {features.find(f => f.key === activeFeature)?.name}
+              </h1>
+            </div>
+            <button
+              onClick={onClose}
+              className="px-4 py-2 bg-emerald-200 dark:bg-emerald-700 text-emerald-700 dark:text-emerald-300 rounded-lg hover:bg-emerald-300 dark:hover:bg-emerald-600 transition-colors"
+              data-testid="dashboard-close-btn"
+            >
+              ← Back to Home
+            </button>
+          </div>
+
+          {renderFeatureContent()}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 dark:from-slate-900 dark:via-slate-800 dark:to-emerald-900 pt-20">
@@ -888,16 +975,312 @@ const Dashboard = ({ onClose }) => {
           {features.map((feature, idx) => (
             <button
               key={idx}
-              onClick={() => toast.info(`${feature.name} feature coming soon!`)}
-              className="p-6 bg-white dark:bg-slate-800 rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all text-left"
+              onClick={() => fetchFeatureData(feature.path, feature.key)}
+              className="p-6 bg-white dark:bg-slate-800 rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all text-left group"
               data-testid={`dashboard-feature-${feature.path}`}
             >
-              <div className="text-4xl mb-4">{feature.icon}</div>
-              <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
+              <div className="text-4xl mb-4 group-hover:scale-110 transition-transform">{feature.icon}</div>
+              <h3 className="text-xl font-semibold text-slate-900 dark:text-white mb-2">
                 {feature.name}
               </h3>
+              <p className="text-slate-600 dark:text-slate-300 text-sm">
+                Click to view real-time data and insights
+              </p>
+              <div className="mt-3 flex items-center text-emerald-600 dark:text-emerald-400">
+                <span className="text-sm font-medium">View Details</span>
+                <span className="ml-1">→</span>
+              </div>
             </button>
           ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Feature Components
+const SoilHealthComponent = ({ data }) => {
+  if (!data) return <div>Loading soil data...</div>;
+  
+  return (
+    <div className="space-y-6">
+      <div className="bg-white dark:bg-slate-800 rounded-xl p-6">
+        <h2 className="text-2xl font-semibold mb-4 text-slate-900 dark:text-white">Soil Health Analysis</h2>
+        <div className="grid md:grid-cols-3 gap-4 mb-6">
+          {data.soil_data.map((field, idx) => (
+            <div key={idx} className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
+              <h3 className="font-semibold text-slate-900 dark:text-white">{field.location}</h3>
+              <div className="mt-2 space-y-1 text-sm">
+                <div className="flex justify-between">
+                  <span>pH Level:</span>
+                  <span className="font-medium">{field.ph}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Nitrogen:</span>
+                  <span className="font-medium">{field.nitrogen} ppm</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Phosphorus:</span>
+                  <span className="font-medium">{field.phosphorus} ppm</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Potassium:</span>
+                  <span className="font-medium">{field.potassium} ppm</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Organic Matter:</span>
+                  <span className="font-medium">{field.organic_matter}%</span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+        
+        <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
+          <h3 className="font-semibold text-slate-900 dark:text-white mb-2">Overall Health: {data.overall_health}</h3>
+          <div className="space-y-2">
+            <h4 className="font-medium text-slate-800 dark:text-slate-200">Recommendations:</h4>
+            {data.recommendations.map((rec, idx) => (
+              <p key={idx} className="text-sm text-slate-700 dark:text-slate-300">• {rec}</p>
+            ))}
+          </div>
+        </div>
+        
+        <p className="text-xs text-slate-500 dark:text-slate-400 mt-4">
+          Last updated: {new Date(data.last_updated).toLocaleString()}
+        </p>
+      </div>
+    </div>
+  );
+};
+
+const WeatherAlertsComponent = ({ data }) => {
+  if (!data) return <div>Loading weather data...</div>;
+  
+  return (
+    <div className="space-y-6">
+      <div className="bg-white dark:bg-slate-800 rounded-xl p-6">
+        <h2 className="text-2xl font-semibold mb-4 text-slate-900 dark:text-white">Weather Alerts & Forecast</h2>
+        
+        <div className="grid md:grid-cols-2 gap-6 mb-6">
+          <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
+            <h3 className="font-semibold text-slate-900 dark:text-white mb-3">Current Weather</h3>
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span>Temperature:</span>
+                <span className="font-medium">{data.current_weather.temperature}°C</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Humidity:</span>
+                <span className="font-medium">{data.current_weather.humidity}%</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Wind Speed:</span>
+                <span className="font-medium">{data.current_weather.wind_speed} km/h</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Rainfall:</span>
+                <span className="font-medium">{data.current_weather.rainfall} mm</span>
+              </div>
+            </div>
+          </div>
+          
+          <div className="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg">
+            <h3 className="font-semibold text-slate-900 dark:text-white mb-3">Active Alerts</h3>
+            {data.alerts.map((alert, idx) => (
+              <div key={idx} className={`mb-2 p-2 rounded text-sm ${
+                alert.level === 'High' ? 'bg-red-100 dark:bg-red-900/20' :
+                alert.level === 'Medium' ? 'bg-orange-100 dark:bg-orange-900/20' :
+                'bg-green-100 dark:bg-green-900/20'
+              }`}>
+                <div className="font-medium">{alert.level} Alert</div>
+                <div className="text-slate-700 dark:text-slate-300">{alert.message}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        
+        <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg mb-4">
+          <h3 className="font-semibold text-slate-900 dark:text-white mb-2">7-Day Forecast</h3>
+          <div className="grid grid-cols-7 gap-2 text-xs">
+            {data.forecast.map((day, idx) => (
+              <div key={idx} className="text-center bg-white dark:bg-slate-700 p-2 rounded">
+                <div className="font-medium">{new Date(day.date).toLocaleDateString('en', { weekday: 'short' })}</div>
+                <div className="text-slate-600 dark:text-slate-300">{day.condition}</div>
+                <div className="text-sm font-medium">{day.temperature_max}°/{day.temperature_min}°</div>
+                <div className="text-blue-600 dark:text-blue-400">{day.rainfall_chance}%</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        
+        <div className="bg-emerald-50 dark:bg-emerald-900/20 p-4 rounded-lg">
+          <h3 className="font-semibold text-slate-900 dark:text-white mb-2">Farming Advice</h3>
+          <p className="text-slate-700 dark:text-slate-300">{data.farming_advice}</p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const PestDetectionComponent = ({ data }) => {
+  if (!data) return <div>Loading pest data...</div>;
+  
+  return (
+    <div className="space-y-6">
+      <div className="bg-white dark:bg-slate-800 rounded-xl p-6">
+        <h2 className="text-2xl font-semibold mb-4 text-slate-900 dark:text-white">Pest Detection & Management</h2>
+        
+        <div className="grid md:grid-cols-2 gap-6 mb-6">
+          <div className="bg-red-50 dark:bg-red-900/20 p-4 rounded-lg">
+            <h3 className="font-semibold text-slate-900 dark:text-white mb-3">Detected Pests</h3>
+            {data.detected_pests.map((pest, idx) => (
+              <div key={idx} className="mb-3 p-3 bg-white dark:bg-slate-700 rounded border-l-4 border-red-500">
+                <div className="font-medium text-slate-900 dark:text-white">{pest.name}</div>
+                <div className="text-sm text-slate-600 dark:text-slate-300">
+                  Severity: <span className={`font-medium ${
+                    pest.severity === 'High' ? 'text-red-600' :
+                    pest.severity === 'Medium' ? 'text-orange-600' : 'text-green-600'
+                  }`}>{pest.severity}</span>
+                </div>
+                <div className="text-sm text-slate-600 dark:text-slate-300">
+                  Affected Area: {pest.affected_area}
+                </div>
+                <div className="text-sm text-blue-600 dark:text-blue-400 mt-1">
+                  Treatment: {pest.treatment}
+                </div>
+              </div>
+            ))}
+          </div>
+          
+          <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
+            <h3 className="font-semibold text-slate-900 dark:text-white mb-3">Prevention Tips</h3>
+            {data.prevention_tips.map((tip, idx) => (
+              <p key={idx} className="text-sm text-slate-700 dark:text-slate-300 mb-2">• {tip}</p>
+            ))}
+            
+            <div className="mt-4 p-3 bg-blue-100 dark:bg-blue-900/20 rounded">
+              <div className="text-sm">
+                <span className="font-medium">Risk Level: </span>
+                <span className={`${
+                  data.risk_level === 'High' ? 'text-red-600' :
+                  data.risk_level === 'Medium' ? 'text-orange-600' : 'text-green-600'
+                }`}>{data.risk_level}</span>
+              </div>
+              <div className="text-sm mt-1">
+                <span className="font-medium">Scans Completed: </span>
+                {data.scan_count}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const MarketAnalysisComponent = ({ data }) => {
+  if (!data) return <div>Loading market data...</div>;
+  
+  return (
+    <div className="space-y-6">
+      <div className="bg-white dark:bg-slate-800 rounded-xl p-6">
+        <h2 className="text-2xl font-semibold mb-4 text-slate-900 dark:text-white">Market Analysis & Pricing</h2>
+        
+        <div className="grid md:grid-cols-2 gap-6 mb-6">
+          <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
+            <h3 className="font-semibold text-slate-900 dark:text-white mb-3">Current Crop Prices</h3>
+            {data.crops.map((crop, idx) => (
+              <div key={idx} className="mb-2 p-3 bg-white dark:bg-slate-700 rounded flex justify-between items-center">
+                <div>
+                  <div className="font-medium text-slate-900 dark:text-white">{crop.name}</div>
+                  <div className="text-sm text-slate-600 dark:text-slate-300">Demand: {crop.demand}</div>
+                </div>
+                <div className="text-right">
+                  <div className="font-semibold text-slate-900 dark:text-white">₹{crop.current_price}</div>
+                  <div className={`text-sm ${crop.week_change >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    {crop.week_change >= 0 ? '↗' : '↘'} ₹{Math.abs(crop.week_change)}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          
+          <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
+            <h3 className="font-semibold text-slate-900 dark:text-white mb-3">Market Insights</h3>
+            <div className="space-y-3">
+              <div className="p-3 bg-white dark:bg-slate-700 rounded">
+                <div className="font-medium text-slate-900 dark:text-white mb-2">Market Sentiment</div>
+                <div className={`text-lg font-semibold ${
+                  data.market_sentiment === 'Bullish' ? 'text-green-600' :
+                  data.market_sentiment === 'Bearish' ? 'text-red-600' : 'text-yellow-600'
+                }`}>{data.market_sentiment}</div>
+              </div>
+              
+              <div className="p-3 bg-white dark:bg-slate-700 rounded">
+                <div className="font-medium text-slate-900 dark:text-white mb-2">Best Selling Time</div>
+                <div className="text-sm text-slate-600 dark:text-slate-300">{data.best_selling_time}</div>
+              </div>
+              
+              <div className="p-3 bg-white dark:bg-slate-700 rounded">
+                <div className="font-medium text-slate-900 dark:text-white mb-2">Market Trends</div>
+                {data.trends.map((trend, idx) => (
+                  <p key={idx} className="text-sm text-slate-600 dark:text-slate-300 mb-1">• {trend}</p>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const CommunityFeedbackComponent = ({ data }) => {
+  if (!data) return <div>Loading community data...</div>;
+  
+  return (
+    <div className="space-y-6">
+      <div className="bg-white dark:bg-slate-800 rounded-xl p-6">
+        <h2 className="text-2xl font-semibold mb-4 text-slate-900 dark:text-white">Community Feedback & Discussions</h2>
+        
+        <div className="grid md:grid-cols-2 gap-6 mb-6">
+          <div className="bg-purple-50 dark:bg-purple-900/20 p-4 rounded-lg">
+            <h3 className="font-semibold text-slate-900 dark:text-white mb-3">Recent Discussions</h3>
+            {data.recent_discussions.map((post, idx) => (
+              <div key={idx} className="mb-3 p-3 bg-white dark:bg-slate-700 rounded">
+                <div className="font-medium text-slate-900 dark:text-white text-sm">{post.farmer_name}</div>
+                <div className="text-sm text-slate-700 dark:text-slate-300 mb-2">{post.topic}</div>
+                <div className="flex justify-between text-xs text-slate-500 dark:text-slate-400">
+                  <span>👍 {post.likes} likes • 💬 {post.replies} replies</span>
+                  <span>{new Date(post.posted_time).toLocaleDateString()}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+          
+          <div className="bg-orange-50 dark:bg-orange-900/20 p-4 rounded-lg">
+            <h3 className="font-semibold text-slate-900 dark:text-white mb-3">Community Stats</h3>
+            <div className="space-y-3">
+              <div className="p-3 bg-white dark:bg-slate-700 rounded flex justify-between">
+                <span className="text-slate-700 dark:text-slate-300">Active Farmers</span>
+                <span className="font-semibold text-slate-900 dark:text-white">{data.active_farmers}</span>
+              </div>
+              <div className="p-3 bg-white dark:bg-slate-700 rounded flex justify-between">
+                <span className="text-slate-700 dark:text-slate-300">Expert Tips Available</span>
+                <span className="font-semibold text-slate-900 dark:text-white">{data.expert_tips_available}</span>
+              </div>
+            </div>
+            
+            <div className="mt-4">
+              <h4 className="font-medium text-slate-900 dark:text-white mb-2">Success Stories</h4>
+              {data.success_stories.map((story, idx) => (
+                <p key={idx} className="text-sm text-slate-700 dark:text-slate-300 mb-2 p-2 bg-green-100 dark:bg-green-900/20 rounded">
+                  ✅ {story}
+                </p>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </div>
