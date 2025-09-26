@@ -114,13 +114,17 @@ def verify_password(plain_password, hashed_password):
     return pwd_context.verify(plain_password, hashed_password)
 
 def get_password_hash(password):
-    # Truncate password to 72 bytes for bcrypt compatibility
+    # Ensure password is properly encoded and within bcrypt limits
     if isinstance(password, str):
-        password = password.encode('utf-8')
-    if len(password) > 72:
-        password = password[:72]
-    if isinstance(password, bytes):
-        password = password.decode('utf-8')
+        password_bytes = password.encode('utf-8')
+    else:
+        password_bytes = password
+    
+    # Bcrypt has a 72 byte limit
+    if len(password_bytes) > 72:
+        password_bytes = password_bytes[:72]
+    
+    password = password_bytes.decode('utf-8')
     return pwd_context.hash(password)
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
