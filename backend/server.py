@@ -309,6 +309,11 @@ async def submit_feedback(feedback_data: Feedback, current_user: Optional[User] 
     await db.feedback.insert_one(feedback_dict)
     return {"message": "Feedback submitted successfully"}
 
+# Basic API routes
+@api_router.get("/")
+async def root():
+    return {"message": "Dharti Saathi - Farming Advisory Platform API"}
+
 # Real-time data endpoints
 @api_router.get("/realtime/stats")
 async def get_realtime_stats():
